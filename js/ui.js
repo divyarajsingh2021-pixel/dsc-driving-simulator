@@ -1,5 +1,5 @@
 const GAUGE_SWEEP_DEGREES = 130; // total sweep of the needle, centered
-const MAX_STEER_DEGREES_FOR_BAR = 32; // matches physics.js MAX_STEER_ANGLE
+const MAX_STEER_DEGREES_FOR_BAR = 22; // matches physics.js MAX_STEER_ANGLE
 
 /**
  * Handles all HUD DOM updates: speedometer needle + digital readout,
@@ -50,6 +50,7 @@ export class UI {
     distanceMeters,
     collided,
     usingTouchControls,
+    usingKeyboardFallback,
   }) {
     if (this.speedValueEl) {
       this.speedValueEl.textContent = Math.round(Math.abs(speedKmh)).toString().padStart(3, '0');
@@ -72,6 +73,8 @@ export class UI {
     if (this.handsValueEl) {
       if (usingTouchControls) {
         this.handsValueEl.textContent = 'TILT TO STEER · HOLD TO DRIVE';
+      } else if (usingKeyboardFallback) {
+        this.handsValueEl.textContent = 'KEYBOARD MODE (WASD / ARROWS)';
       } else {
         this.handsValueEl.textContent =
           handsDetected > 0

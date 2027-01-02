@@ -65,6 +65,12 @@ export class TrafficManager {
       vehicle.mesh.position.z -= vehicle.speed * dt;
 
       if (vehicle.mesh.position.z < playerZ - DESPAWN_BEHIND_DISTANCE) {
+        if (!vehicle.usesTemplate) {
+          vehicle.mesh.traverse((child) => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) child.material.dispose();
+          });
+        }
         this.group.remove(vehicle.mesh);
         this.vehicles.splice(i, 1);
       }
@@ -133,6 +139,7 @@ export class TrafficManager {
 
     this.vehicles.push({
       mesh,
+      usesTemplate: !!template,
       speed: _randomRange(VEHICLE_SPEED_MIN, VEHICLE_SPEED_MAX),
       halfWidth: isTruck ? 1.15 : 0.95,
       halfLength: isTruck ? 3.4 : 2.1,

@@ -97,8 +97,9 @@ function animate() {
 
   const steer = latestHandData.steerNormalized;
   const throttle = latestHandData.throttleNormalized;
+  const brake = latestHandData.brakeNormalized || 0;
 
-  physics.setControls({ throttle, steer, brake: 0 });
+  physics.setControls({ throttle, steer, brake });
   const state = physics.update(dt);
 
   player.carGroup.position.copy(state.position);
@@ -169,6 +170,7 @@ function animate() {
     distanceMeters,
     collided: collisionFlashTimer > 0,
     usingTouchControls: !!touchControls,
+    usingKeyboardFallback,
   });
 
   renderer.render(scene, camera);
@@ -227,38 +229,50 @@ async function startExperience() {
 }
 
 // --- Keyboard fallback (arrow keys / WASD) ---
-const keyState = { left: false, right: false, up: false };
+const keyState = { left: false, right: false, up: false, down: false };
+
+function syncKeyboardInput() {
+  let steer = 0;
+  if (keyState.left) steer -= 1;
+  if (keyState.right) steer += 1;
+  latestHandData = {
+    steerNormalized: steer,
+    throttleNormalized: keyState.up ? 1 : 0,
+    brakeNormalized: keyState.down ? 1 : 0,
+    handsDetected: 0,
+  };
+}
 
 function enableKeyboardFallback() {
   if (usingKeyboardFallback) return;
   usingKeyboardFallback = true;
 
-  const handsPanel = document.getElementById('hud-hands-value');
-  if (handsPanel) handsPanel.textContent = 'KEYBOARD MODE (WASD / ARROWS)';
-
   window.addEventListener('keydown', (event) => {
     if (event.code === 'ArrowLeft' || event.code === 'KeyA') keyState.left = true;
-    if (event.code === 'ArrowRight' || event.code === 'KeyD') keyState.right = true;
-    if (event.code === 'ArrowUp' || event.code === 'KeyW') keyState.up = true;
+    else if (event.code === 'ArrowRight' || event.code === 'KeyD') keyState.right = true;
+    else if (event.code === 'ArrowUp' || event.code === 'KeyW') keyState.up = true;
+    else if (event.code === 'ArrowDown' || event.code === 'KeyS') keyState.down = true;
+    else return;
+    if (event.code.startsWith('Arrow')) event.preventDefault();
+    syncKeyboardInput();
   });
 
   window.addEventListener('keyup', (event) => {
     if (event.code === 'ArrowLeft' || event.code === 'KeyA') keyState.left = false;
-    if (event.code === 'ArrowRight' || event.code === 'KeyD') keyState.right = false;
-    if (event.code === 'ArrowUp' || event.code === 'KeyW') keyState.up = false;
+    else if (event.code === 'ArrowRight' || event.code === 'KeyD') keyState.right = false;
+    else if (event.code === 'ArrowUp' || event.code === 'KeyW') keyState.up = false;
+    else if (event.code === 'ArrowDown' || event.code === 'KeyS') keyState.down = false;
+    else return;
+    syncKeyboardInput();
   });
 
-  setInterval(() => {
-    let steer = 0;
-    if (keyState.left) steer -= 1;
-    if (keyState.right) steer += 1;
-
-    latestHandData = {
-      steerNormalized: steer,
-      throttleNormalized: keyState.up ? 1 : 0,
-      handsDetected: 0,
-    };
-  }, 16);
+  window.addEventListener('blur', () => {
+    keyState.left = false;
+    keyState.right = false;
+    keyState.up = false;
+    keyState.down = false;
+    syncKeyboardInput();
+  });
 }
 
 startButton.addEventListener('click', startExperience, { once: true });
